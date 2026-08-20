@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 /* ── Accordion data ── */
@@ -195,6 +195,152 @@ function AccordionPanel({
   );
 }
 
+/* ── Scroll-triggered bubble effects for this section ── */
+function seededRandom(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807 + 0) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+const BUBBLE_COLORS = [
+  "rgba(139, 92, 246, 0.35)",
+  "rgba(139, 92, 246, 0.18)",
+  "rgba(6, 182, 212, 0.3)",
+  "rgba(6, 182, 212, 0.15)",
+  "rgba(245, 158, 11, 0.25)",
+  "rgba(255, 255, 255, 0.12)",
+];
+
+function SectionBubbles() {
+  const leftBubbles = useMemo(() => {
+    const rand = seededRandom(111);
+    return Array.from({ length: 8 }, (_, i) => ({
+      id: `l${i}`,
+      size: 12 + rand() * 36,
+      y: 10 + rand() * 80,
+      targetX: 20 + rand() * 60,
+      delay: rand() * 0.5,
+      duration: 1.0 + rand() * 0.8,
+      color: BUBBLE_COLORS[Math.floor(rand() * BUBBLE_COLORS.length)],
+    }));
+  }, []);
+
+  const rightBubbles = useMemo(() => {
+    const rand = seededRandom(222);
+    return Array.from({ length: 8 }, (_, i) => ({
+      id: `r${i}`,
+      size: 10 + rand() * 32,
+      y: 15 + rand() * 75,
+      targetX: 20 + rand() * 60,
+      delay: rand() * 0.5,
+      duration: 1.0 + rand() * 0.8,
+      color: BUBBLE_COLORS[Math.floor(rand() * BUBBLE_COLORS.length)],
+    }));
+  }, []);
+
+  const burstBubbles = useMemo(() => {
+    const rand = seededRandom(333);
+    return Array.from({ length: 16 }, (_, i) => ({
+      id: `b${i}`,
+      size: 6 + rand() * 22,
+      angle: (i / 16) * Math.PI * 2 + (rand() - 0.5) * 0.4,
+      distance: 60 + rand() * 200,
+      delay: rand() * 0.3,
+      duration: 0.8 + rand() * 0.6,
+      color: BUBBLE_COLORS[Math.floor(rand() * BUBBLE_COLORS.length)],
+    }));
+  }, []);
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+      {/* ── Left-side bubbles sliding in ── */}
+      {leftBubbles.map((b) => (
+        <motion.div
+          key={b.id}
+          initial={{ x: -80, opacity: 0, scale: 0.5 }}
+          whileInView={{ x: b.targetX, opacity: 0.7, scale: 1 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{
+            delay: b.delay,
+            duration: b.duration,
+            ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
+          }}
+          className="absolute rounded-full"
+          style={{
+            left: 0,
+            top: `${b.y}%`,
+            width: b.size,
+            height: b.size,
+            background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2), ${b.color})`,
+            boxShadow: `inset -1px -1px 3px rgba(0,0,0,0.2), 0 0 ${b.size * 0.3}px ${b.color}`,
+            border: "1px solid rgba(255,255,255,0.1)",
+          }}
+        />
+      ))}
+
+      {/* ── Right-side bubbles sliding in ── */}
+      {rightBubbles.map((b) => (
+        <motion.div
+          key={b.id}
+          initial={{ x: 80, opacity: 0, scale: 0.5 }}
+          whileInView={{ x: -b.targetX, opacity: 0.7, scale: 1 }}
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{
+            delay: b.delay,
+            duration: b.duration,
+            ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
+          }}
+          className="absolute rounded-full"
+          style={{
+            right: 0,
+            top: `${b.y}%`,
+            width: b.size,
+            height: b.size,
+            background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2), ${b.color})`,
+            boxShadow: `inset -1px -1px 3px rgba(0,0,0,0.2), 0 0 ${b.size * 0.3}px ${b.color}`,
+            border: "1px solid rgba(255,255,255,0.1)",
+          }}
+        />
+      ))}
+
+      {/* ── Center burst — cinematic bubble explosion ── */}
+      {burstBubbles.map((b) => {
+        const endX = Math.cos(b.angle) * b.distance;
+        const endY = Math.sin(b.angle) * b.distance;
+        return (
+          <motion.div
+            key={b.id}
+            initial={{ x: "50%", y: "50%", scale: 0, opacity: 0 }}
+            whileInView={{
+              x: `calc(50% + ${endX}px)`,
+              y: `calc(50% + ${endY}px)`,
+              scale: [0, 1.3, 0.9],
+              opacity: [0, 0.8, 0],
+            }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{
+              delay: 0.2 + b.delay,
+              duration: b.duration,
+              ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
+              opacity: { duration: b.duration * 1.4, ease: "easeOut" },
+            }}
+            className="absolute rounded-full"
+            style={{
+              width: b.size,
+              height: b.size,
+              background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3), ${b.color})`,
+              boxShadow: `inset -1px -1px 4px rgba(0,0,0,0.2), 0 0 ${b.size * 0.4}px ${b.color}`,
+              border: "1px solid rgba(255,255,255,0.12)",
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── Section ── */
 export default function Details() {
   const [openIndex, setOpenIndex] = useState(0);
@@ -210,8 +356,9 @@ export default function Details() {
   }, []);
 
   return (
-    <section id="details" className="py-24 md:py-32 px-6 md:px-8">
-      <div className="max-w-6xl mx-auto">
+    <section id="details" className="relative py-24 md:py-32 px-6 md:px-8">
+      <SectionBubbles />
+      <div className="relative z-10 max-w-6xl mx-auto">
         {/* Two-column grid */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-12 lg:gap-16 items-start">
           {/* ── Left column: Sticky title ── */}

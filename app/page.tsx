@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
+import { BubbleBurst, ScrollBubbles } from "./components/BubbleEffects";
 
 /* Lazy-load below-the-fold sections for faster initial paint */
 const Details = dynamic(() => import("./components/Details"), {
@@ -34,6 +35,8 @@ const Footer = dynamic(() => import("./components/Footer"), {
 export default function Home() {
   return (
     <div className="min-h-screen bg-[#050508] text-white">
+      <BubbleBurst />
+      <ScrollBubbles />
       <Navbar />
       <main>
         <Hero />

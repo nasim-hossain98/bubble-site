@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useRef } from "react";
 
@@ -9,22 +9,25 @@ const BubbleScene = dynamic(() => import("./BubbleScene"), {
   ssr: false,
   loading: () => (
     <div className="absolute inset-0 z-0 bg-[#050508]">
-      {/* Subtle ambient glow while 3D loads */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-neon-purple/10 rounded-full blur-[100px] animate-pulse" />
       <div className="absolute bottom-1/3 left-1/3 w-[300px] h-[300px] bg-neon-cyan/8 rounded-full blur-[80px] animate-pulse" />
     </div>
   ),
 });
 
-/* ── Word-by-word animation helper ── */
-function AnimatedWords({
+/* ── Cinematic word-by-word entrance ── */
+function CinematicWords({
   text,
   className,
   startDelay = 0,
+  stagger = 0.1,
+  wordClassName,
 }: {
   text: string;
   className?: string;
   startDelay?: number;
+  stagger?: number;
+  wordClassName?: string;
 }) {
   const words = text.split(" ");
   return (
@@ -32,12 +35,12 @@ function AnimatedWords({
       {words.map((word, i) => (
         <span key={i} className="inline-block overflow-hidden mr-[0.3em]">
           <motion.span
-            className="inline-block"
-            initial={{ y: "110%", opacity: 0 }}
-            animate={{ y: "0%", opacity: 1 }}
+            className={`inline-block ${wordClassName ?? ""}`}
+            initial={{ y: "120%", opacity: 0, scale: 1.15, rotateX: -30 }}
+            animate={{ y: "0%", opacity: 1, scale: 1, rotateX: 0 }}
             transition={{
-              delay: startDelay + i * 0.12,
-              duration: 0.6,
+              delay: startDelay + i * stagger,
+              duration: 0.7,
               ease: [0.16, 1, 0.3, 1] as [number, number, number, number],
               type: "tween",
             }}
@@ -79,6 +82,12 @@ const tags = [
 
 export default function Hero() {
   const contentRef = useRef(null);
+  /* ── Scroll-driven cinematic parallax on headline ── */
+  const { scrollY } = useScroll();
+  const headlineY = useTransform(scrollY, [0, 600], [0, -120]);
+  const headlineOpacity = useTransform(scrollY, [0, 400], [1, 0]);
+  const headlineScale = useTransform(scrollY, [0, 500], [1, 0.88]);
+  const subY = useTransform(scrollY, [0, 600], [0, -60]);
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
@@ -87,11 +96,8 @@ export default function Hero() {
 
       {/* ── Dark gradient overlay ── */}
       <div className="absolute inset-0 z-[2]">
-        {/* Top fade for navbar readability */}
         <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-[#050508]/80 to-transparent" />
-        {/* Bottom fade for section transition */}
         <div className="absolute bottom-0 left-0 right-0 h-64 bg-gradient-to-t from-[#050508] to-transparent" />
-        {/* Subtle purple ambient glow */}
         <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-neon-purple/[0.08] rounded-full blur-[140px]" />
       </div>
 
@@ -103,26 +109,37 @@ export default function Hero() {
         animate="visible"
         className="relative z-[3] text-center px-6 max-w-4xl mx-auto"
       >
-        {/* ── Headline ── */}
+        {/* ── Headline with scroll parallax ── */}
         <motion.h1
           variants={fadeUp}
-          className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tight leading-[1.05] font-[family-name:var(--font-space-grotesk)]"
+          style={{
+            y: headlineY,
+            opacity: headlineOpacity,
+            scale: headlineScale,
+
+          }}
+          className="text-5xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-bold tracking-[-0.03em] leading-[1.05] font-[family-name:var(--font-space-grotesk)]"
         >
-          <AnimatedWords
-            text="Build the Future."
-            className="text-white block"
-            startDelay={0.4}
-          />
-          <AnimatedWords
-            text="Win $10,000."
-            className="gradient-text block mt-2"
-            startDelay={1.0}
-          />
+          <span className="text-white block" style={{ textShadow: "0 0 60px rgba(139,92,246,0.25), 0 0 120px rgba(139,92,246,0.1)" }}>
+            <CinematicWords
+              text="Build the Future."
+              startDelay={0.4}
+              stagger={0.1}
+            />
+          </span>
+          <span className="gradient-text block mt-3" style={{ filter: "drop-shadow(0 0 40px rgba(139,92,246,0.3))" }}>
+            <CinematicWords
+              text="Win $10,000."
+              startDelay={1.0}
+              stagger={0.12}
+            />
+          </span>
         </motion.h1>
 
         {/* ── Sub-headline ── */}
         <motion.p
           variants={fadeUp}
+          style={{ y: subY }}
           className="mt-8 text-lg md:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed"
         >
           No limits. No categories. Just your best idea. Build a fully
